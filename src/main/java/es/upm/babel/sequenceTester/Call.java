@@ -335,7 +335,7 @@ public abstract class Call<V> extends Tryer {
     checkedForException();
     if (hasStarted() && isBlocked()) {
       UnitTest.failTest(Texts.getText("the_call","S")+this+
-                        Texts.getText("should_have_returned","SP")+
+                        Texts.getText("should_have_returned","SPS")+
                         Texts.getText("but","S")+Texts.getText("is_still_blocked"));
     } else if (hasStarted() && raisedException()) {
       if (!(hasStarted() && !isBlocked() && !raisedException()))
@@ -354,7 +354,7 @@ public abstract class Call<V> extends Tryer {
    * If the call has not yet started executing this method forces its execution.
    */
   public Call<V> assertReturnsValue(V expected, Call<?>... calls) {
-    assertReturns();
+    assertReturns(calls);
     V actual = getReturnValue();
     if (!expected.equals(actual))
       UnitTest.failTest(Texts.getText("the_call","S")+this+Texts.getText("should_have_returned","SP")+Texts.getText("the_value","S")+expected+Texts.getText("but","SP")+Texts.getText("returned","S")+actual); 

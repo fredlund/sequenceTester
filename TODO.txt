@@ -1,3 +1,5 @@
+- Maybe permit specification of post-conditions as futures, i.e., which
+are evaluated when a call is unblocked.
 - Implement (optional) syntax check that unblockings have been checked.
 - Implement user configurable syntax check.
 
