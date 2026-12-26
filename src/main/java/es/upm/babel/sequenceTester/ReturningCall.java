@@ -6,6 +6,7 @@ package es.upm.babel.sequenceTester;
  * i.e., are non-void.
  */
 public abstract class ReturningCall<V> extends Call<V> {
+  @Override
   final void toTry() throws Throwable {
     setReturnValue(execute());
   }

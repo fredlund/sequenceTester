@@ -20,9 +20,14 @@ public class ResourceBundleUTF8Control extends ResourceBundle.Control {
 
          String bundleName = toBundleName(baseName, locale);
          String resourceName = toResourceName(bundleName, SUFFIX);
-         
-         try (InputStream is = loader.getResourceAsStream(resourceName);
-             InputStreamReader isr = new InputStreamReader(is, ENCODE);
+
+         InputStream is = loader.getResourceAsStream(resourceName);
+         // Follow the ResourceBundle.Control contract: signal "not found"
+         // with null so that the parent control can take over.
+         if (is == null) return null;
+
+         try (InputStream input = is;
+             InputStreamReader isr = new InputStreamReader(input, ENCODE);
              BufferedReader reader = new BufferedReader(isr)) {
              return new PropertyResourceBundle(reader);
          }

@@ -1,20 +1,12 @@
 package es.upm.babel.sequenceTester;
 
 class InternalException extends RuntimeException {
-  private final boolean hasTrace;
-  private final String trace;
-  private UnitTest.ErrorLocation errorLocation;
+  private static final long serialVersionUID = 1L;
 
-  public InternalException(String msg, String trace) {
-    super(msg);
-    this.hasTrace = true;
-    this.trace = trace;
-  }
+  private final UnitTest.ErrorLocation errorLocation;
 
   public InternalException(String msg, UnitTest.ErrorLocation errorLocation) {
     super(msg);
-    this.hasTrace = false;
-    this.trace = null;
     this.errorLocation = errorLocation;
   }
 
@@ -22,4 +14,3 @@ class InternalException extends RuntimeException {
     return errorLocation;
   }
 }
-

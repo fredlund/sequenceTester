@@ -3,9 +3,11 @@ A Java library for testing sequences of possibly blocking Java commands
 
 ## Building
 
+Requires JDK 25 and uses the bundled Gradle wrapper.
+
     make -- builds a library sequenceTester.jar
     make javadoc -- builds Javadoc documentation (incomplete)
-    make test -- run a simple test example (tests in Junit 5)
+    make test -- run a simple test example (tests use JUnit)
 
 ## Introduction
 

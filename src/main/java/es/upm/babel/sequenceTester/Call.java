@@ -28,12 +28,16 @@ public abstract class Call<V> extends Tryer {
    * Constructs a call. Often this constructor should be 
    * extended in classes which extend the abstract Call class.
    */
+  @SuppressWarnings("this-escape")
   public Call() {
     this.id = counter++;
-    this.user = getUser();
     // By default we check that the call returns normally.
     this.waitTime = Config.getTestWaitTime();
     unitTest = UnitTest.getCurrentTest();
+    // The call registers itself with its test so that finish() can detect
+    // calls that were created but never executed. Publishing 'this' here is
+    // safe: the test only stores it in a set and does not inspect the call
+    // until construction has completed.
     unitTest.getAllCreatedCalls().add(this);
   }
 
@@ -95,8 +99,20 @@ public abstract class Call<V> extends Tryer {
     checkedForUnblocks = true;
   }
 
+  boolean didCheckForException() {
+    return checkedForException;
+  }
+
   boolean didCheckForUnblocks() {
     return checkedForUnblocks;
+  }
+
+  void setCheckedForException(boolean checked) {
+    checkedForException = checked;
+  }
+
+  void setCheckedForUnblocks(boolean checked) {
+    checkedForUnblocks = checked;
   }
 
   static void checkExceptions(Set<Call<?>> calls, boolean calledFromAfter) {
@@ -173,6 +189,7 @@ public abstract class Call<V> extends Tryer {
   // In the code below we instead consider a call blocked
   // if the call truly blocked AND it did not raise an
   // exception.
+  @Override
   boolean isBlocked() {
     return super.isBlocked() && !raisedException();
   }
@@ -194,10 +211,12 @@ public abstract class Call<V> extends Tryer {
     return super.getException();
   }
 
+  @Override
   public int hashCode() {
     return id;
   }
 
+  @Override
   public boolean equals(Object obj) {
     if (obj instanceof Call) {
       Call<?> otherCall = (Call<?>) obj;
@@ -218,8 +237,6 @@ public abstract class Call<V> extends Tryer {
   Execute getExecute() {
     return execute;
   }
-
-  //////////////////////////////////////////////////////////////////////
 
   /**
    * Asserts that the call unblocked immediately after starting it (possibly running
@@ -252,7 +269,6 @@ public abstract class Call<V> extends Tryer {
     return this;
   }
 
-  /**
   /**
    * Returns the return value of the call (if any). If the call is still blocked,
    * or if the call raised an exception, or if the call did not return any value,
@@ -304,7 +320,6 @@ public abstract class Call<V> extends Tryer {
     checkedForUnblocks();
     if (isBlocked())
       UnitTest.failTest(Texts.getText("the_call","S")+this+Texts.getText("is_still_blocked","P"));
-    List<Call<?>> mustUnblocks = new ArrayList<>();
     return this;
   }
 
@@ -422,11 +437,4 @@ public abstract class Call<V> extends Tryer {
     assertRaisedException(calls);
     return super.getException();
   }
-
-
-  //////////////////////////////////////////////////////////////////////
-
-//  String intToString() {
-//    return this+"{id="+id+",started="+started+",hasReturnValue="+hasReturnValue+",returnValue="+returnValue+",raisedException="+super.raisedException()+"}";
-//  }
 }

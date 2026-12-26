@@ -6,6 +6,7 @@ package es.upm.babel.sequenceTester;
  * i.e., are void.
  */
 public abstract class VoidCall extends Call<Void> {
+  @Override
   public void toTry() throws Throwable {
     execute();
   }

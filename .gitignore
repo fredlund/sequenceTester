@@ -3,7 +3,7 @@
 *~
 .\#*
 \#*\#
-.gradle/*
-build/*
-gradle/*
-!gradle/wrapper/gradle-wrapper.jar
+
+# Gradle build output and project-local caches
+.gradle/
+build/

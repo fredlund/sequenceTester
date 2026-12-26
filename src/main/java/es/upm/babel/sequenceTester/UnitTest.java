@@ -51,7 +51,7 @@ public class UnitTest {
     Call.reset();
     Config.installTestConfig();
     if (locale == null) {
-      locale = new Locale("es");
+      locale = Locale.of("es");
       Texts.setLocale(locale);
     }
   }
@@ -60,7 +60,7 @@ public class UnitTest {
    * Specifies the locale used for messages.
    */
   public static void setLocale(String language) {
-    locale = new Locale(language);
+    locale = Locale.of(language);
     Texts.setLocale(locale);
   }
 
@@ -68,7 +68,7 @@ public class UnitTest {
    * Specifies the locale used for messages.
    */
   public static void setLocale(String language, String country) {
-    locale = new Locale(language,country);
+    locale = Locale.of(language,country);
     Texts.setLocale(locale);
   }
   
@@ -206,6 +206,63 @@ public class UnitTest {
     }
     blockedCalls.removeAll(lastUnblockedCalls);
     allUnblockedCalls.addAll(lastUnblockedCalls);
+  }
+
+  /**
+   * A snapshot of the mutable bookkeeping state of a test. Used by
+   * {@link SeqAssertions#checkAlternatives} and {@link SeqAssertions#assertFail}
+   * to discard the partial effects of a branch or embedded assertion that was
+   * expected to fail.
+   */
+  static final class TestState {
+    List<Execute> history;
+    Set<Call<?>> allCreatedCalls;
+    Set<Call<?>> allCalls;
+    Set<Call<?>> allUnblockedCalls;
+    Set<Call<?>> blockedCalls;
+    Set<Call<?>> lastUnblockedCalls;
+    Execute lastExecute;
+    boolean failedTest;
+    Map<Call<?>, Boolean> exceptionChecked;
+    Map<Call<?>, Boolean> unblocksChecked;
+  }
+
+  TestState snapshotState() {
+    TestState state = new TestState();
+    state.history = new ArrayList<>(history);
+    state.allCreatedCalls = new HashSet<>(allCreatedCalls);
+    state.allCalls = new HashSet<>(allCalls);
+    state.allUnblockedCalls = new HashSet<>(allUnblockedCalls);
+    state.blockedCalls = new HashSet<>(blockedCalls);
+    state.lastUnblockedCalls = lastUnblockedCalls == null ? null : new HashSet<>(lastUnblockedCalls);
+    state.lastExecute = lastExecute;
+    state.failedTest = failedTest;
+    state.exceptionChecked = new HashMap<>();
+    state.unblocksChecked = new HashMap<>();
+    for (Call<?> call : allCreatedCalls) {
+      state.exceptionChecked.put(call, call.didCheckForException());
+      state.unblocksChecked.put(call, call.didCheckForUnblocks());
+    }
+    return state;
+  }
+
+  void restoreState(TestState state) {
+    history = new ArrayList<>(state.history);
+    allCreatedCalls.clear();
+    allCreatedCalls.addAll(state.allCreatedCalls);
+    allCalls.clear();
+    allCalls.addAll(state.allCalls);
+    allUnblockedCalls.clear();
+    allUnblockedCalls.addAll(state.allUnblockedCalls);
+    blockedCalls.clear();
+    blockedCalls.addAll(state.blockedCalls);
+    lastUnblockedCalls = state.lastUnblockedCalls == null ? null : new HashSet<>(state.lastUnblockedCalls);
+    lastExecute = state.lastExecute;
+    failedTest = state.failedTest;
+    for (Map.Entry<Call<?>, Boolean> entry : state.exceptionChecked.entrySet())
+      entry.getKey().setCheckedForException(entry.getValue());
+    for (Map.Entry<Call<?>, Boolean> entry : state.unblocksChecked.entrySet())
+      entry.getKey().setCheckedForUnblocks(entry.getValue());
   }
   
   public static void reportTestResults() {

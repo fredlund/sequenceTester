@@ -14,6 +14,8 @@ public class SeqAssertions {
    */
   public static void assertFail(Runnable assertion, boolean showFailure) {
     boolean failed = false;
+    UnitTest test = UnitTest.getCurrentTest();
+    UnitTest.TestState before = test.snapshotState();
     try {
       assertion.run();
     } catch (org.opentest4j.AssertionFailedError exc) {
@@ -25,8 +27,11 @@ public class SeqAssertions {
         System.out.println(Texts.getText("as_expected_the_test_failed","C")+".\n"+Texts.getText("message","C")+": "+msg);
       }
     }
-    UnitTest.getCurrentTest().setFailedTest();
-    if (!failed) UnitTest.failTest("the_test_did_not_fail");
+    // The embedded assertions were expected to fail, so discard the partial
+    // state they left behind (created/executed calls, history, flags). This
+    // keeps the surrounding test consistent and avoids marking it as failed.
+    test.restoreState(before);
+    if (!failed) UnitTest.failTest(Texts.getText("the_test_did_not_fail","C"));
   }
 
   /**
@@ -59,7 +64,7 @@ public class SeqAssertions {
    * If call has not been executed, it will be executed by this assertion.
    */
   public static <V> void assertThrown(Call<V> call) {
-    Class<?> exceptionClass = call.getExceptionRaised().getClass();
+    call.getExceptionRaised();
   }
   
   /**
@@ -119,29 +124,31 @@ public class SeqAssertions {
     ArrayList<String> alternatives = new ArrayList<>();
     int alternative = 0;
     boolean hasWinningAlternative = false;
-    List<Execute> historyBackup = new ArrayList<>(UnitTest.getCurrentTest().getHistory());
-    int startSize = historyBackup.size();
+    UnitTest test = UnitTest.getCurrentTest();
+    UnitTest.TestState baseState = test.snapshotState();
+    int startSize = baseState.history.size();
 
     for (Runnable assertion : assertions) {
+      // Each attempt starts from the same base state, so that calls executed
+      // (and flags set) by a failed attempt do not leak into the next attempt.
+      test.restoreState(baseState);
       try {
-        List<Execute> history = new ArrayList<>(historyBackup);
-        UnitTest.getCurrentTest().setHistory(history);
         assertion.run();
         hasWinningAlternative = true;
         break;
       } catch (org.opentest4j.AssertionFailedError exc) {
         String msg = exc.getMessage();
-        if (startSize < UnitTest.getCurrentTest().getHistory().size())
+        if (startSize < test.getHistory().size())
           alternatives.add
             (Texts.getText("alternative_trace","C") + ":\n" + indent(4,UnitTest.mkTrace(startSize)) + "\n  " + msg);
         else
           alternatives.add(msg);
+        alternative++;
       }
     }
 
-    UnitTest.getCurrentTest().setHistory(historyBackup);
-
     if (!hasWinningAlternative) {
+      test.restoreState(baseState);
       StringBuilder msg = new StringBuilder(Texts.getText("all_possible_alternatives_to_explain_the_execution_of","C")+
                                             "\n"+indent(2,UnitTest.mkTrace(0,startSize-1))+
                                             Texts.getText("failed") + ":\n\n");

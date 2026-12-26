@@ -1,15 +1,12 @@
-# For building the sequencetester.jar jar file the normal way
+# For building the sequenceTester.jar jar file the normal way.
+# Requires a JDK 25 toolchain (see .tool-versions / build.gradle).
 
-
-all: 	gradle/wrapper/gradle-wrapper.properties
+all:
 	sh ./gradlew build
-
-gradle/wrapper/gradle-wrapper.properties:
-	gradle wrapper
 
 # For building the javadocs
 
-javadoc: 
+javadoc:
 	sh ./gradlew javadoc
 
 
@@ -20,4 +17,3 @@ test:
 
 clean:
 	sh ./gradlew clean
-
